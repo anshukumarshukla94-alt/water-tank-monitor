@@ -72,7 +72,11 @@
 
   /* ---------- tank ---------- */
   .tankCard{display:flex;gap:24px;align-items:center}
-  @media (max-width:520px){.tankCard{flex-direction:column;align-items:stretch}}
+  @media (max-width:520px){
+    .tankCard{gap:18px}
+    .tank{flex:0 0 96px;height:200px}
+    .big{font-size:46px}
+  }
   .tank{
     position:relative;flex:0 0 132px;height:230px;border-radius:16px;
     border:1px solid #2a3d5c;border-top-width:3px;border-top-color:#3a5175;
