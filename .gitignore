@@ -1,0 +1,12 @@
+# Your private settings: WiFi name/password and Telegram bot token/chat id.
+# Copy secrets.example.h to secrets.h; this line keeps the real one out of git.
+secrets.h
+
+# Arduino IDE / build leftovers
+build/
+*.bin
+*.elf
+*.map
+*.bak
+.vscode/
+.DS_Store

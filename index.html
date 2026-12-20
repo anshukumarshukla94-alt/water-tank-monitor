@@ -156,11 +156,22 @@
   label.check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
   input[type=checkbox]{accent-color:var(--teal);width:16px;height:16px}
 
+  /* The IP form only works when this file is opened locally (http:// or file://).
+     The hosted https page gets a demo-only note in its place instead. */
+  #connCard{display:none}
+  html.local #connCard{display:block}
+  html.local #demoOnlyCard{display:none}
+
   footer{color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.7}
   footer a{color:#8fd8d1;text-decoration:none;border-bottom:1px solid rgba(143,216,209,.3)}
 </style>
 </head>
 <body>
+<script>
+  /* Runs before the cards below are parsed: a local copy can talk to the board,
+     the hosted https page cannot, so each gets the card that is true for it. */
+  if (location.protocol !== 'https:') document.documentElement.classList.add('local');
+</script>
 <div class="wrap">
 
   <header>
@@ -204,7 +215,26 @@
     </div>
   </section>
 
-  <section class="card" style="margin-top:18px">
+  <section class="card" id="demoOnlyCard" style="margin-top:18px">
+    <h2>Demo only — this page cannot read your sensor</h2>
+    <p class="hint">
+      Everything above is <strong>simulated</strong>. This copy is served over <code>https</code>,
+      and browsers block an https page from calling a device on your own network over
+      <code>http://192.168.x.x</code>. That is a browser rule, not a fault in the project.
+    </p>
+    <p class="hint">
+      <strong>For real readings, open the ESP32's own page:</strong>
+      <code>http://&lt;esp32-ip&gt;/</code> — the IP the Serial Monitor prints — or
+      <code>http://watertank.local/</code>, from a phone or laptop on the same WiFi.
+      The board serves that page itself, so it needs no internet and no GitHub.
+    </p>
+    <p class="hint">
+      Wiring, calibration and the firmware are in the
+      <a href="https://github.com/anshukumarshukla94-alt/water-tank-monitor#readme">README</a>.
+    </p>
+  </section>
+
+  <section class="card" id="connCard" style="margin-top:18px">
     <h2>Connect to your ESP32</h2>
     <form id="connForm" autocomplete="off">
       <input type="text" id="ip" placeholder="192.168.1.42  or  watertank.local" aria-label="ESP32 IP address">
@@ -224,8 +254,8 @@
       <label class="check"><input type="checkbox" id="autoDemo" checked> animate fill / drain</label>
     </div>
     <p class="hint">
-      The slider and the animation only touch the simulated value. Once a device is connected,
-      the page shows the real sensor readings and the demo controls stop mattering.
+      The slider and the animation only touch the simulated value. In a local copy with an ESP32
+      connected, the page switches to the real sensor readings and these controls stop mattering.
     </p>
   </section>
 
@@ -568,9 +598,8 @@
     startDemo();
 
     if (location.protocol === 'https:') {
-      setHint('This hosted page cannot read from <code>http://</code> devices — browsers block that ' +
-              'from an https page. It is showing the demo. For live numbers open ' +
-              '<code>http://&lt;esp32-ip&gt;/</code> on your phone, or open this same file locally.');
+      // The demo-only card above says this in full; the IP form is not shown here.
+      startDemo();
     } else if (saved) {
       connect(saved);
     }
