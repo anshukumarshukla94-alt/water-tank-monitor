@@ -99,7 +99,10 @@
     position:absolute;left:0;right:0;bottom:20%;border-top:1px dashed rgba(255,182,72,.75);
     font-size:9px;color:rgba(255,182,72,.9);letter-spacing:.08em;text-transform:uppercase;
   }
-  .lowline span{position:absolute;right:4px;top:-12px}
+  .lowline span{
+    position:absolute;right:3px;top:-13px;padding:1px 4px;border-radius:4px;
+    background:#0b1424;line-height:1.4;
+  }
 
   .readout{min-width:0}
   .big{
@@ -544,10 +547,11 @@
     try { saved = localStorage.getItem('tankIp') || ''; } catch (e) {}
     els.ip.value = saved;
 
-    // seed the chart with a short history so it is not an empty box
-    for (var i = 0; i < 20; i++) {
-      state.percent = clamp(state.percent + (Math.random() - 0.5) * 4, 30, 90);
-      state.hist.push(state.percent);
+    // seed the chart with a full-width history so it does not start half empty
+    var seed = 55;
+    for (var i = 0; i < HIST_MAX; i++) {
+      seed = clamp(seed + (Math.random() - 0.5) * 3.5, 30, 90);
+      state.hist.push(seed);
     }
     state.percent = 62;
     state.liters = state.percent / 100 * state.capacity;
