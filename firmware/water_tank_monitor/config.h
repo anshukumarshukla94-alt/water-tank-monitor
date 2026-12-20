@@ -1,27 +1,35 @@
 /*
- * config.h - every setting you need to change lives in this one file.
+ * config.h - project settings that are safe to commit.
  *
- * The values below are PLACEHOLDERS so the sketch compiles out of the box.
- * Fill in your own before you upload, and never commit real credentials to a
- * public repository.
+ * WiFi and Telegram credentials are NOT in this file. They live in secrets.h,
+ * which is gitignored. Make your own copy once:
+ *
+ *     cp secrets.example.h secrets.h
+ *
+ * then fill in the WiFi name/password and (optionally) the bot token there.
  */
 
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// ---------------------------------------------------------------- WiFi
-// 2.4 GHz networks only - the ESP32 cannot see 5 GHz.
-#define WIFI_SSID       "YOUR_WIFI_NAME"
-#define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD"
+// ---------------------------------------------------------------- secrets
+// WiFi name/password and the Telegram bot token/chat id come from secrets.h,
+// which you create from secrets.example.h. It is never committed.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Missing secrets.h: copy firmware/water_tank_monitor/secrets.example.h to secrets.h and fill in your WiFi details. See README.md."
+#endif
 
 // Name the board answers to on the local network: http://watertank.local
 #define MDNS_HOSTNAME   "watertank"
 
 // ---------------------------------------------------------------- Telegram
-// Leave both empty ("") to turn Telegram alerts off.
-// Bot token from @BotFather, chat id from https://api.telegram.org/bot<TOKEN>/getUpdates
-#define TELEGRAM_BOT_TOKEN  ""
-#define TELEGRAM_CHAT_ID    ""
+// Telegram alerts are OFF by default. Set this to 1 only after you have put a
+// real bot token and chat id in secrets.h and the board has synced its clock
+// over NTP (see README). The code verifies Telegram's TLS certificate, so a
+// wrong clock or a blocked NTP port shows up as an error in the Serial Monitor.
+#define TELEGRAM_ENABLED   0
 
 // ---------------------------------------------------------------- Calibration
 // Distance in cm from the sensor face to the WATER, measured with the tank

@@ -16,6 +16,13 @@
  *    HC-SR04 GND  -> GND             HC-SR04 ECHO -> GPIO 18 via 1k/2k divider
  *    LED (+220R)  -> GPIO 4          Buzzer +     -> GPIO 16
  *
+ *  Settings
+ *    config.h    - pins, calibration, timings (safe to commit)
+ *    secrets.h   - WiFi name/password and Telegram bot token (gitignored;
+ *                  copy secrets.example.h to secrets.h and fill it in)
+ *    Telegram alerts are off until TELEGRAM_ENABLED is set to 1 in config.h,
+ *    and are then sent over HTTPS with the server certificate verified.
+ *
  *  Libraries: none beyond what the ESP32 board package installs.
  *  Compiles with esp32 board package 4.0.0 in Arduino IDE 2.x: about 79% of the
  *  default app partition, so if you add libraries switch Tools > Partition
@@ -114,16 +121,109 @@ String urlEncode(const String &s) {
   return out;
 }
 
-// Fire-and-forget Telegram message. Does nothing when the token is empty.
+#if TELEGRAM_ENABLED
+// The certificates api.telegram.org is served with: the GoDaddy TLS Root CA R1
+// (which signs the intermediate the server sends) and the Go Daddy G2 root that
+// anchors it. Pinning the root is what makes the TLS check real - no
+// setInsecure(), so a man-in-the-middle cannot read the bot token.
+// Valid until 2037. If Telegram ever changes CA, the Serial Monitor prints
+// "certificate verify failed" and this block needs the new root.
+const char TELEGRAM_ROOT_CA[] PROGMEM = R"PEM(
+-----BEGIN CERTIFICATE-----
+MIIFhjCCBG6gAwIBAgIRAJDebH+ztQs8BhdyT8E0Aq0wDQYJKoZIhvcNAQELBQAw
+gYMxCzAJBgNVBAYTAlVTMRAwDgYDVQQIEwdBcml6b25hMRMwEQYDVQQHEwpTY290
+dHNkYWxlMRowGAYDVQQKExFHb0RhZGR5LmNvbSwgSW5jLjExMC8GA1UEAxMoR28g
+RGFkZHkgUm9vdCBDZXJ0aWZpY2F0ZSBBdXRob3JpdHkgLSBHMjAeFw0yNTA5MjQx
+MjAwMDBaFw0zNzEyMzEyMzU5NTlaMEYxCzAJBgNVBAYTAlVTMRQwEgYDVQQKEwtH
+b0RhZGR5LmNvbTEhMB8GA1UEAxMYR29EYWRkeSBUTFMgUm9vdCBDQSAtIFIxMIIC
+IjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAwutyndeeSeRO9j0jUjOxADwr
+++nlMlGJiwJlYyK1fEYf7IPX50+4LmdXO7oEuVdZnx/sTtyzuUYFR7KB5vYKysRL
+HW4W0HxHclHhQ4Aw0T8quVgXAcHJ0XUmFy20wQSSiMGq30h/4qzwajYF7isgCPj3
+nIXMCsA9zwDHaTIaCp/1KXRLVJRvGS681Giaxve42D6txJaDjNRWLFCKMhmbYAgH
+E1b2DNqCGzp2eiDquCrAFgqTtY2Fk58BOSr8YdT2CWeaKIwx4U8raSqj1g1aTXs3
+MRiasGnoQsnAzCG66lcuJ+ag4AvZrG+Q7VyLrpYoHE8Hk4+DLlZ92FinuXYDPx30
+wMpYJjA9OlGPB/jUCAYqGvAyMQn4f+0b7C7u9YfQGT4F+XaAG03IaO85sYkcyAm6
+w8BINtZOEFrDg+sDqwpM09pAJi1UJiLqH8lcHf0/aKVOLF4L2GIQWY+TCmWCN/+3
+/sK8XpegJEgWRTa9Rg3lZD26kthFMxkhWsc7Ec5zF6+9sPaNK4jPZnJ1ZZ3BLOhB
+vyDn9uaF+tfAs+UIBmGHH4TmWMz84uWRrJKiLfmYYTgxU5+V33gnubXVR5jvq3jd
+EgZbQcXt/CbnnoLe2F3vRFncpbBKI4ElAbMMzONj5HneQmdSWM9KVKoN6ZQTV+wb
+t684+CtlJdzys/ZZMDECAwEAAaOCAS8wggErMA4GA1UdDwEB/wQEAwIBhjATBgNV
+HSUEDDAKBggrBgEFBQcDATAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBTsUhGV
+cHMZyN7KSEOXSxw1JCJDUDAfBgNVHSMEGDAWgBQ6moUHEGcotu/2vQVBbiDBlNoP
+3jBUBggrBgEFBQcBAQRIMEYwRAYIKwYBBQUHMAKGOGh0dHA6Ly9jZXJ0aWZpY2F0
+ZXMuZ29kYWRkeS5jb20vcmVwb3NpdG9yeS9nZHJvb3QtZzIuY3J0MCYGA1UdIAQf
+MB0wCAYGZ4EMAQIBMAgGBmeBDAECAjAHBgVngQwBATA1BgNVHR8ELjAsMCqgKKAm
+hiRodHRwOi8vY3JsLmdvZGFkZHkuY29tL2dkcm9vdC1nMi5jcmwwDQYJKoZIhvcN
+AQELBQADggEBAEhbCwX1uaC5L9mJ+D6X4P/VH6Q2+zfX+dXnEBNNoE/xqboBmdFg
+4SPi0+cRl1DBGELmn7L3wXdzuTh+e4bHIgvbzoZL8UJjQbTfE5w/EUU9tn0vsPxh
+MgN2uWpme0gEGNTwUoX9D36vh1cDardevHaSbNYXRPR40Hrv5dHgoP0FVeaCZ09u
+q2mtRVg6PSIQE5ycT2gPrbFxfo+lF/zxCy6BXkf46toy8AVz30rAYkVBNSqGANO0
+rAeYLisohAJC59e+sjjxyFL9i8iYuD1PjUUYTNtQPPeOQKAhAmEphJ0iWPt98lrI
+NaewsVVCcxYIgvifrn/Ptta4PPW7Z35c+Yc=
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIDxTCCAq2gAwIBAgIBADANBgkqhkiG9w0BAQsFADCBgzELMAkGA1UEBhMCVVMx
+EDAOBgNVBAgTB0FyaXpvbmExEzARBgNVBAcTClNjb3R0c2RhbGUxGjAYBgNVBAoT
+EUdvRGFkZHkuY29tLCBJbmMuMTEwLwYDVQQDEyhHbyBEYWRkeSBSb290IENlcnRp
+ZmljYXRlIEF1dGhvcml0eSAtIEcyMB4XDTA5MDkwMTAwMDAwMFoXDTM3MTIzMTIz
+NTk1OVowgYMxCzAJBgNVBAYTAlVTMRAwDgYDVQQIEwdBcml6b25hMRMwEQYDVQQH
+EwpTY290dHNkYWxlMRowGAYDVQQKExFHb0RhZGR5LmNvbSwgSW5jLjExMC8GA1UE
+AxMoR28gRGFkZHkgUm9vdCBDZXJ0aWZpY2F0ZSBBdXRob3JpdHkgLSBHMjCCASIw
+DQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAL9xYgjx+lk09xvJGKP3gElY6SKD
+E6bFIEMBO4Tx5oVJnyfq9oQbTqC023CYxzIBsQU+B07u9PpPL1kwIuerGVZr4oAH
+/PMWdYA5UXvl+TW2dE6pjYIT5LY/qQOD+qK+ihVqf94Lw7YZFAXK6sOoBJQ7Rnwy
+DfMAZiLIjWltNowRGLfTshxgtDj6AozO091GB94KPutdfMh8+7ArU6SSYmlRJQVh
+GkSBjCypQ5Yj36w6gZoOKcUcqeldHraenjAKOc7xiID7S13MMuyFYkMlNAJWJwGR
+tDtwKj9useiciAF9n9T521NtYJ2/LOdYq7hfRvzOxBsDPAnrSTFcaUaz4EcCAwEA
+AaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYE
+FDqahQcQZyi27/a9BUFuIMGU2g/eMA0GCSqGSIb3DQEBCwUAA4IBAQCZ21151fmX
+WWcDYfF+OwYxdS2hII5PZYe096acvNjpL9DbWu7PdIxztDhC2gV7+AJ1uP2lsdeu
+9tfeE8tTEH6KRtGX+rcuKxGrkLAngPnon1rpN5+r5N9ss4UXnT3ZJE95kTXWXwTr
+gIOrmgIttRD02JDHBHNA7XIloKmf7J6raBKZV8aPEjoJpL1E/QYVN8Gb5DKj7Tjo
+2GTzLH4U/ALqn83/B2gX2yKQOC16jdFU8WnjXzPKej17CuPKf1855eJ1usV2GDPO
+LPAvTK33sefOT6jEm0pUBsV/fdUID+Ic/n4XuKxe9tQWskMJDE32p2u0mYRlynqI
+4uJEvlz36hz1
+-----END CERTIFICATE-----
+)PEM";
+#endif
+
+// TLS checks the server's certificate against the clock, so the board needs the
+// right time before the first message. Called from setup() when Telegram is on.
+void syncClock() {
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  Serial.print("[time] waiting for NTP");
+  unsigned long start = millis();
+  while (time(nullptr) < 1700000000UL && millis() - start < 15000UL) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println();
+  if (time(nullptr) < 1700000000UL) {
+    Serial.println("[time] no NTP reply - certificate checks will fail. "
+                   "Allow outbound UDP 123 or set the time another way.");
+  } else {
+    Serial.printf("[time] clock ok (%lu)\n", (unsigned long)time(nullptr));
+  }
+}
+
+// Fire-and-forget Telegram message.
+//   TELEGRAM_ENABLED 0 (default): does nothing at all.
+//   TELEGRAM_ENABLED 1: sends over HTTPS with the certificate verified.
 void sendTelegram(const String &text) {
+#if TELEGRAM_ENABLED
   if (strlen(TELEGRAM_BOT_TOKEN) == 0 || strlen(TELEGRAM_CHAT_ID) == 0) {
-    Serial.println("[telegram] not configured, skipping");
+    Serial.println("[telegram] enabled but secrets.h has no token/chat id, skipping");
     return;
   }
   if (WiFi.status() != WL_CONNECTED) return;
+  if (time(nullptr) < 1700000000UL) {
+    Serial.println("[telegram] clock not set yet - skipping, TLS cannot be verified");
+    return;
+  }
 
   WiFiClientSecure client;
-  client.setInsecure();   // hobby-level TLS: certificate is not verified
+  client.setCACert(TELEGRAM_ROOT_CA);   // verify the certificate, do not trust blindly
+  client.setTimeout(10);
 
   HTTPClient https;
   String url = String("https://api.telegram.org/bot") + TELEGRAM_BOT_TOKEN + "/sendMessage";
@@ -137,8 +237,15 @@ void sendTelegram(const String &text) {
                 "&text=" + urlEncode(text);
 
   int code = https.POST(body);
-  Serial.printf("[telegram] HTTP %d\n", code);
+  if (code <= 0) {
+    Serial.printf("[telegram] failed (%d) - certificate or network problem\n", code);
+  } else {
+    Serial.printf("[telegram] HTTP %d\n", code);
+  }
   https.end();
+#else
+  (void)text;   // Telegram alerts are off; see TELEGRAM_ENABLED in config.h
+#endif
 }
 
 // ============================================================ alerts
@@ -320,6 +427,10 @@ void setup() {
   if (BUZZER_PIN >= 0) pinMode(BUZZER_PIN, OUTPUT);
 
   connectWiFi();
+
+#if TELEGRAM_ENABLED
+  syncClock();   // TLS certificate checks need the real time
+#endif
 
   if (MDNS.begin(MDNS_HOSTNAME)) {
     Serial.printf("[mdns] http://%s.local/\n", MDNS_HOSTNAME);
