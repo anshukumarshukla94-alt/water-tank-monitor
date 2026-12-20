@@ -17,7 +17,9 @@
  *    LED (+220R)  -> GPIO 4          Buzzer +     -> GPIO 16
  *
  *  Libraries: none beyond what the ESP32 board package installs.
- *  Tested against esp32 board package 3.x, Arduino IDE 2.x.
+ *  Compiles with esp32 board package 4.0.0 in Arduino IDE 2.x: about 79% of the
+ *  default app partition, so if you add libraries switch Tools > Partition
+ *  Scheme to "Huge APP (3MB No OTA/1MB SPIFFS)".
  * ============================================================================
  */
 

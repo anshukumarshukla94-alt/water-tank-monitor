@@ -82,6 +82,11 @@ That gives 5 V × 2/(1+2) ≈ 3.3 V at the pin.
 7. Open **Serial Monitor** at **115200 baud**. It prints the IP address it got, e.g.
    `192.168.1.42`. Open `http://192.168.1.42/` on your phone (same WiFi).
 
+The sketch takes about **79 % of the default app partition** on an ESP32 DevKit (verified with
+esp32 board package 4.0.0). It fits as it is. If you add libraries later and the upload fails
+with "text section exceeds available space", set **Tools -> Partition Scheme -> Huge APP (3MB No
+OTA/1MB SPIFFS)** and upload again.
+
 ## Configuration (`config.h`)
 
 | Setting | What to put |
