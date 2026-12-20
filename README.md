@@ -9,7 +9,7 @@ A weekend-sized IoT project: about ₹700 of parts, no cloud account, no paid se
 
 That link is a preview, not a live feed. GitHub Pages serves it over https, and an https page
 cannot read a device on your own network, so the numbers on it are simulated on purpose. Real
-readings come from the ESP32's own page at `http://<esp32-ip>/` — see
+readings come from the ESP32's own page at `http://<esp32-ip>/`; see
 [Watching real data](#watching-real-data).
 
 ---
@@ -79,7 +79,7 @@ That gives 5 V × 2/(1+2) ≈ 3.3 V at the pin.
 5. Open `firmware/water_tank_monitor/water_tank_monitor.ino`. Arduino IDE also opens `config.h`
    and `secrets.example.h` from the same folder as extra tabs.
 6. Create your private settings file, once. Copy `secrets.example.h` to `secrets.h` in that same
-   folder — **Sketch → Show Sketch Folder**, duplicate the file, rename it to `secrets.h`, or from
+   folder: **Sketch → Show Sketch Folder**, duplicate the file, rename it to `secrets.h`, or from
    a terminal `cp secrets.example.h secrets.h`. Open `secrets.h` and fill in your WiFi name and
    password. This file is in `.gitignore`, so it never leaves your computer.
 7. `config.h` already has working defaults. Edit it only for pins, calibration or tank size
@@ -98,7 +98,7 @@ If you add libraries later and the upload fails with "text section exceeds avail
 
 Two files. Only one of them is private.
 
-### `secrets.h` — private, gitignored
+### `secrets.h` (private, gitignored)
 
 You create this yourself by copying `secrets.example.h` (step 6 above). `.gitignore` lists it, so
 git ignores it and your real values never reach GitHub.
@@ -111,7 +111,7 @@ git ignores it and your real values never reach GitHub.
 If `secrets.h` is missing, the sketch refuses to compile and prints one clear line telling you to
 create it. That is on purpose: easier to spot than a board that silently never joins WiFi.
 
-### `config.h` — shared, safe to commit
+### `config.h` (shared, safe to commit)
 
 | Setting | What to put |
 |---|---|
@@ -146,7 +146,7 @@ number.
 
 Telegram is **switched off in the code** until you turn it on: `TELEGRAM_ENABLED` is `0` in
 `config.h`. With it off the tank still measures, still serves its page, and still beeps and lights
-the LED — nothing is sent anywhere and no token is needed.
+the LED. Nothing is sent anywhere and no token is needed.
 
 To use it:
 
@@ -158,7 +158,7 @@ To use it:
 4. Set `TELEGRAM_ENABLED` to `1` in `config.h`, then upload.
 5. Watch the Serial Monitor at boot. It prints `[time] clock ok` once the clock is set, and
    `[telegram] HTTP 200` when a message goes out.
-6. Test it by setting `LOW_LEVEL_PERCENT` to `99` for a minute — you should get a message. Set it
+6. Test it by setting `LOW_LEVEL_PERCENT` to `99` for a minute and you should get a message. Set it
    back afterwards.
 
 **The certificate is verified.** The firmware pins GoDaddy's root certificate for
@@ -167,7 +167,7 @@ server in the middle cannot read your bot token. Verifying a certificate needs t
 so the board syncs its clock over NTP at boot and skips messages (with a Serial note) if the clock
 is wrong. If your router blocks NTP, allow outbound UDP 123. If Telegram ever changes certificate
 authority you will see `certificate verify failed` and the `TELEGRAM_ROOT_CA` block in the sketch
-needs the new root — that is the cost of checking at all.
+needs the new root. That is the cost of checking at all.
 
 The token is a password for your bot: it lives in `secrets.h`, which is gitignored. If it ever
 leaks, revoke it with @BotFather and make a new one.
@@ -180,10 +180,10 @@ There are three ways, and which one works depends on where the page is loaded fr
 |---|---|---|
 | `http://<esp32-ip>/` (the ESP32's own page) | Yes | Served by the board itself: plain HTTP, no browser rule in the way |
 | `index.html` opened from your computer (`file://` or a local server) | Yes — type the ESP32 IP in the box | Plain HTTP to plain HTTP |
-| The hosted GitHub Pages link | **No — demo only** | Pages is HTTPS, and browsers block an HTTPS page from calling `http://192.168.x.x`. This is a mixed-content rule, not a bug |
+| The hosted GitHub Pages link | **No, demo only** | Pages is HTTPS, and browsers block an HTTPS page from calling `http://192.168.x.x`. This is a mixed-content rule, not a bug |
 
 The hosted page says so itself: a DEMO badge and a "Demo only" note. It does **not** show the
-IP-entry box, because that box could never work from an https page — no dead button, nothing that
+IP-entry box, because that box could never work from an https page: no dead button, nothing that
 looks broken. The link is a preview of the dashboard before you own any hardware. For real numbers
 on your phone, use the ESP32's own page at `http://<esp32-ip>/`, or bookmark `watertank.local`
 (mDNS, works on Android and most desktops; iOS is patchy).
